@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mcu-db
+    environment:
+      POSTGRES_DB: marvel-cinematic-universe
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Cicciolo94
+    ports:
+      - "5433:5432"
+    volumes:
+      - mcu-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d marvel-cinematic-universe"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  app:
+    build:
+      context: ./marvel-cinematic-universe
+      dockerfile: Dockerfile
+    container_name: mcu-app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: marvel-cinematic-universe
+      DB_USER: postgres
+      DB_PASS: Cicciolo94
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  mcu-db-data:

@@ -19,7 +19,7 @@ services:
 
   app:
     build:
-      context: ./marvel-cinematic-universe
+      context: .
       dockerfile: Dockerfile
     container_name: mcu-app
     ports:

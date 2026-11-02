@@ -43,6 +43,7 @@ public class MovieService {
         movie.setGross(record.gross());
         movie.setReleaseYear(record.releaseYear());
         movie.setPhase(phase);
+        movie.setPlatform(record.platform());
         Movie savedMovie = movieRepository.save(movie);
 
         // 2. Ora costruisci i Cast con il Movie già persistito

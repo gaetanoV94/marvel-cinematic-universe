@@ -1,6 +1,6 @@
 package com.gaetano.marvel.cinematic.universe.record;
 
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * DTO per la creazione di una MCUPhase.

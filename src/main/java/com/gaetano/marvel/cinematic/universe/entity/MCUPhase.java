@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "MCU_Phase")
+@Table(name = "mcu_phase")
 public class MCUPhase {
 
     @Id

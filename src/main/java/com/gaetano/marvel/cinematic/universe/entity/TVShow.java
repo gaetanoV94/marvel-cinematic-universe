@@ -17,7 +17,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "TVShow")
+@Table(name = "tv_show")
 @NoArgsConstructor
 @AllArgsConstructor
 public class TVShow extends MCUProduct {

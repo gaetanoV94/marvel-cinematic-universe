@@ -14,7 +14,7 @@ import lombok.Setter;
 @Data
 @Entity
 @Setter
-@Table(name = "Actor")
+@Table(name = "actor")
 @NoArgsConstructor
 @AllArgsConstructor
 public class Actor {

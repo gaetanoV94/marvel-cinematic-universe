@@ -13,7 +13,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "Movie")
+@Table(name = "movie")
 @NoArgsConstructor
 @AllArgsConstructor
 public class Movie extends MCUProduct {

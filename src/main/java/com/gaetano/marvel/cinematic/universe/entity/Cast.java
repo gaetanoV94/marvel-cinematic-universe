@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "Cast_MCU")
+@Table(name = "cast_mcu")
 public class Cast {
 
     @Id

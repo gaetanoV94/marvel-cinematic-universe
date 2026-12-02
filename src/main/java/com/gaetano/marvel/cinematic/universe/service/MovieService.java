@@ -8,6 +8,9 @@ import com.gaetano.marvel.cinematic.universe.entity.MCUPhase;
 import com.gaetano.marvel.cinematic.universe.entity.Movie;
 import com.gaetano.marvel.cinematic.universe.exception.PhaseNotFoundException;
 import com.gaetano.marvel.cinematic.universe.record.MovieRecord;
+import com.gaetano.marvel.cinematic.universe.record.response.ActorResponseRecord;
+import com.gaetano.marvel.cinematic.universe.record.response.CastResponseRecord;
+import com.gaetano.marvel.cinematic.universe.record.response.MovieResponseRecord;
 import com.gaetano.marvel.cinematic.universe.repository.MCUPhaseRepository;
 import com.gaetano.marvel.cinematic.universe.repository.MovieRepository;
 import org.springframework.data.jpa.domain.Specification;
@@ -62,8 +65,8 @@ public class MovieService {
         savedMovie.getCast().addAll(castList);
         return movieRepository.save(savedMovie);
     }
-
-    public List<Movie> filterMovies(String title, String director, Long grossMin, Integer durationMin,
+    @Transactional(readOnly = true)
+    public List<MovieResponseRecord> filterMovies(String title, String director, Long grossMin, Integer durationMin,
                                     Integer durationMax, Long budgetMax, Double metacriticMin, String phase) {
         Specification<Movie> spec = Specification
                 .where(hasTitle(title))
@@ -74,6 +77,38 @@ public class MovieService {
                 .and(hasMetacriticMarkGreaterThan(metacriticMin))
                 .and(isInPhase(phase));
 
-        return movieRepository.findAll(spec);
+        return movieRepository.findAll(spec)
+                .stream()
+                .map(this::toRecord)
+                .toList();
+    }
+
+    private MovieResponseRecord toRecord(Movie movie) {
+        List<CastResponseRecord> castRecord = movie.getCast()
+                .stream()
+                .map(c -> new CastResponseRecord(
+                        c.getId(),
+                        new ActorResponseRecord(
+                                c.getActor().getId(),
+                                c.getActor().getName(),
+                                c.getActor().getSurname()
+                        ),
+                        c.getCharacter()
+                ))
+                .toList();
+
+        return new MovieResponseRecord(
+                movie.getId(),
+                movie.getTitle(),
+                movie.getReleaseYear(),
+                movie.getDirector(),
+                movie.getPlatform(),
+                movie.getBudget(),
+                movie.getMetacriticMark(),
+                movie.getRunningTime(),
+                movie.getGross(),
+                movie.getPhase() != null ? movie.getPhase().getName() : null,
+                castRecord
+        );
     }
 }

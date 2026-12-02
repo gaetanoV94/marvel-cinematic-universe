@@ -3,6 +3,7 @@ package com.gaetano.marvel.cinematic.universe.controller;
 
 import com.gaetano.marvel.cinematic.universe.entity.Movie;
 import com.gaetano.marvel.cinematic.universe.record.MovieRecord;
+import com.gaetano.marvel.cinematic.universe.record.response.MovieResponseRecord;
 import com.gaetano.marvel.cinematic.universe.service.MovieService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +27,7 @@ public class MovieController {
     }
 
     @GetMapping("/filter")
-    public List<Movie> filter(
+    public List<MovieResponseRecord> filter(
         @RequestParam(required = false) String title,
         @RequestParam(required = false) String director,
         @RequestParam(required = false) Long grossMin,

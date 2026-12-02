@@ -3,11 +3,11 @@ services:
     image: postgres:16-alpine
     container_name: mcu-db
     environment:
-      POSTGRES_DB: marvel-cinematic-universe
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: Cicciolo94
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - mcu-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -27,9 +27,14 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 5432
-      DB_NAME: marvel-cinematic-universe
-      DB_USER: postgres
-      DB_PASS: Cicciolo94
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+      GARAGE_ENDPOINT: ${GARAGE_ENDPOINT}
+      GARAGE_REGION: ${GARAGE_REGION}
+      GARAGE_BUCKET: ${GARAGE_BUCKET}
+      GARAGE_ACCESS_KEY: ${GARAGE_ACCESS_KEY}
+      GARAGE_SECRET_KEY: ${GARAGE_SECRET_KEY}
     depends_on:
       db:
         condition: service_healthy
@@ -40,5 +45,20 @@ services:
       retries: 3
       start_period: 60s
 
+  garage:
+    image: dxflrs/garage:v2.5.0
+    container_name: mcu-garage
+    restart: unless-stopped
+    command: [ "/garage", "server", "--single-node" ]
+    ports:
+      - "127.0.0.1:3915:3900"
+      - "127.0.0.1:3913:3903"
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+
 volumes:
   mcu-db-data:
+  garage-meta:
+  garage-data:

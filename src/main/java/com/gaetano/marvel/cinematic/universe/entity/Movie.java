@@ -28,5 +28,6 @@ public class Movie extends MCUProduct {
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<Cast> cast = new ArrayList<>();
 
-
+    @Column(name = "poster_key")
+    private String posterKey;
 }

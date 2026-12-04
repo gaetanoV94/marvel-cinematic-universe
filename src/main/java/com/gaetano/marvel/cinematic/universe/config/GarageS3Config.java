@@ -1,15 +1,15 @@
 package com.gaetano.marvel.cinematic.universe.config;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
-import software.amazon.awssdk.services.s3.model.ListBucketsResponse;
 
 import java.net.URI;
 
@@ -44,19 +44,11 @@ public class GarageS3Config {
                 .serviceConfiguration(
                         S3Configuration.builder()
                                 .pathStyleAccessEnabled(true)
+                                .chunkedEncodingEnabled(false)
                                 .build()
                 )
+                .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+                .httpClient(UrlConnectionHttpClient.builder().build())
                 .build();
-    }
-
-    @Bean
-    public CommandLineRunner testGarageConnection(S3Client s3Client) {
-        return args -> {
-            ListBucketsResponse response = s3Client.listBuckets();
-
-            response.buckets().forEach(bucket ->
-                    System.out.println("Bucket: " + bucket.name())
-            );
-        };
     }
 }

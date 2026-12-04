@@ -53,6 +53,8 @@ services:
     ports:
       - "127.0.0.1:3915:3900"
       - "127.0.0.1:3913:3903"
+    environment:
+      RUST_LOG: "garage_api_common::signature=debug,garage_api_common::generic_server=debug"
     volumes:
       - ./garage/garage.toml:/etc/garage.toml:ro
       - garage-meta:/var/lib/garage/meta

@@ -1,7 +1,5 @@
 package com.gaetano.marvel.cinematic.universe.service;
 
-import java.util.List;
-
 import com.gaetano.marvel.cinematic.universe.entity.Actor;
 import com.gaetano.marvel.cinematic.universe.entity.Cast;
 import com.gaetano.marvel.cinematic.universe.entity.MCUPhase;
@@ -10,25 +8,37 @@ import com.gaetano.marvel.cinematic.universe.exception.PhaseNotFoundException;
 import com.gaetano.marvel.cinematic.universe.record.MovieRecord;
 import com.gaetano.marvel.cinematic.universe.record.response.ActorResponseRecord;
 import com.gaetano.marvel.cinematic.universe.record.response.CastResponseRecord;
-import com.gaetano.marvel.cinematic.universe.record.response.MovieResponseRecord;
+import com.gaetano.marvel.cinematic.universe.record.response.MovieDetailResponseRecord;
+import com.gaetano.marvel.cinematic.universe.record.response.MovieSummaryResponseRecord;
 import com.gaetano.marvel.cinematic.universe.repository.MCUPhaseRepository;
 import com.gaetano.marvel.cinematic.universe.repository.MovieRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
 
 import static com.gaetano.marvel.cinematic.universe.specification.MovieSpecifications.*;
+
 @Service
 public class MovieService {
 
     private final MovieRepository movieRepository;
     private final MCUPhaseRepository phaseRepository;
     private final ActorService actorService;
+    private final MediaService mediaService;
 
-    public MovieService(MovieRepository movieRepository, MCUPhaseRepository phaseRepository, ActorService actorService) {
+    public MovieService(MovieRepository movieRepository, MCUPhaseRepository phaseRepository, ActorService actorService, MediaService mediaService) {
         this.movieRepository = movieRepository;
         this.phaseRepository = phaseRepository;
         this.actorService = actorService;
+        this.mediaService = mediaService;
     }
 
     @Transactional
@@ -66,8 +76,8 @@ public class MovieService {
         return movieRepository.save(savedMovie);
     }
     @Transactional(readOnly = true)
-    public List<MovieResponseRecord> filterMovies(String title, String director, Long grossMin, Integer durationMin,
-                                    Integer durationMax, Long budgetMax, Double metacriticMin, String phase) {
+    public List<MovieSummaryResponseRecord> filterMovies(String title, String director, Long grossMin, Integer durationMin,
+                                                         Integer durationMax, Long budgetMax, Double metacriticMin, String phase) {
         Specification<Movie> spec = Specification
                 .where(hasTitle(title))
                 .and(hasDirector(director))
@@ -79,11 +89,63 @@ public class MovieService {
 
         return movieRepository.findAll(spec)
                 .stream()
-                .map(this::toRecord)
+                .map(this::toSummaryRecord)
                 .toList();
     }
 
-    private MovieResponseRecord toRecord(Movie movie) {
+    @Transactional(readOnly = true)
+    public MovieDetailResponseRecord getMovieDetails(Long movieId) {
+
+        Movie movie = getMovieById(movieId);
+        return toDetailRecord(movie);
+    }
+
+    private Movie getMovieById(Long movieId) {
+        return movieRepository.findById(movieId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Movie not found: " + movieId
+                ));
+    }
+
+    @Transactional
+    public String uploadPoster(Long movieId, MultipartFile file) throws IOException {
+
+        Movie movie = getMovieById(movieId);
+
+        String posterKey = mediaService.uploadPoster(movieId, file);
+
+        movie.setPosterKey(posterKey);
+
+        movieRepository.save(movie);
+
+        return posterKey;
+    }
+
+    public ResponseBytes<GetObjectResponse> downloadPoster(Long movieId) {
+
+        Movie movie = getMovieById(movieId);
+
+        String posterKey = Optional.ofNullable(movie.getPosterKey())
+                .filter(str -> !str.isBlank())
+                .orElseThrow(() -> new EntityNotFoundException("Il film non contiene la locandina"));
+
+        return mediaService.downloadPoster(posterKey);
+
+    }
+
+    private MovieSummaryResponseRecord toSummaryRecord(Movie movie) {
+
+        return new MovieSummaryResponseRecord(
+                movie.getId(),
+                movie.getTitle(),
+                movie.getReleaseYear(),
+                movie.getDirector(),
+                movie.getPhase() != null ? movie.getPhase().getName() : null
+        );
+    }
+
+    private MovieDetailResponseRecord toDetailRecord(Movie movie) {
+
         List<CastResponseRecord> castRecord = movie.getCast()
                 .stream()
                 .map(c -> new CastResponseRecord(
@@ -97,7 +159,7 @@ public class MovieService {
                 ))
                 .toList();
 
-        return new MovieResponseRecord(
+        return new MovieDetailResponseRecord(
                 movie.getId(),
                 movie.getTitle(),
                 movie.getReleaseYear(),
@@ -108,7 +170,8 @@ public class MovieService {
                 movie.getRunningTime(),
                 movie.getGross(),
                 movie.getPhase() != null ? movie.getPhase().getName() : null,
-                castRecord
+                castRecord,
+                movie.getPosterKey()
         );
     }
 }

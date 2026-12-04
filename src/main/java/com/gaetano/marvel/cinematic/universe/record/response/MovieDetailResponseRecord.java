@@ -1,10 +1,8 @@
 package com.gaetano.marvel.cinematic.universe.record.response;
 
-import com.gaetano.marvel.cinematic.universe.record.CastRecord;
-
 import java.util.List;
 
-public record MovieResponseRecord(
+public record MovieDetailResponseRecord(
         Long id,
         String title,
         int releaseYear,
@@ -15,5 +13,6 @@ public record MovieResponseRecord(
         int runningTime,
         long gross,
         String phaseName,
-        List<CastResponseRecord> cast
+        List<CastResponseRecord> cast,
+        String posterKey
 ) {}

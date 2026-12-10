@@ -30,4 +30,7 @@ public class Movie extends MCUProduct {
 
     @Column(name = "poster_key")
     private String posterKey;
+
+    @Column(name = "trailer_key")
+    private String trailerKey;
 }

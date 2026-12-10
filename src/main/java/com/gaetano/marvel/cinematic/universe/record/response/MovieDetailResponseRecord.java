@@ -14,5 +14,6 @@ public record MovieDetailResponseRecord(
         long gross,
         String phaseName,
         List<CastResponseRecord> cast,
-        String posterKey
+        String posterKey,
+        String trailerKey
 ) {}

@@ -2,6 +2,7 @@ services:
   db:
     image: postgres:16-alpine
     container_name: mcu-db
+    command: ["postgres", "-c", "wal_level=logical"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}

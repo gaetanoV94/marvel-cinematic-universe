@@ -1,0 +1,2 @@
+ALTER TABLE actor
+    ADD COLUMN image_key VARCHAR(500);

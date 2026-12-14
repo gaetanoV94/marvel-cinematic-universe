@@ -29,4 +29,7 @@ public class Actor {
     @Column(name = "surname")
     private String surname;
 
+    @Column(name = "image_key")
+    private String imageKey;
+
 }

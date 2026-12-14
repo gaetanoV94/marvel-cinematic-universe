@@ -56,6 +56,19 @@ public class MediaService {
     // =========================
 
     public String uploadPoster(long movieId, MultipartFile file) throws IOException {
+        return uploadImage(movieId, file, "movies", "poster");
+    }
+
+    public String uploadActorImage(long actorId, MultipartFile file) throws IOException {
+        return uploadImage(actorId, file, "actors", "image");
+    }
+
+    private String uploadImage(
+            long ownerId,
+            MultipartFile file,
+            String resourceType,
+            String mediaType
+    ) throws IOException {
 
         if (file.isEmpty()) {
             throw new IllegalArgumentException("Il file caricato è vuoto");
@@ -95,13 +108,12 @@ public class MediaService {
         validateImageSignature(fileBytes, contentType);
 
         String expectedFormat = getExpectedImageFormat(fileName);
-
         validateImage(fileBytes, expectedFormat);
 
         String extension = fileName.substring(fileName.lastIndexOf("."));
         String newFileName = UUID.randomUUID() + extension;
 
-        String key = "movies/" + movieId + "/poster/" + newFileName;
+        String key = resourceType + "/" + ownerId + "/" + mediaType + "/" + newFileName;
 
         CRC32 crc32 = new CRC32();
         crc32.update(fileBytes);
@@ -255,6 +267,14 @@ public class MediaService {
     }
 
     public ResponseBytes<GetObjectResponse> downloadPoster(String key) {
+        return downloadImage(key);
+    }
+
+    public ResponseBytes<GetObjectResponse> downloadActorImage(String key) {
+        return downloadImage(key);
+    }
+
+    private ResponseBytes<GetObjectResponse> downloadImage(String key) {
 
         GetObjectRequest request = GetObjectRequest.builder()
                 .bucket(bucket)
@@ -265,6 +285,10 @@ public class MediaService {
     }
 
     public void deletePoster(String key) {
+        deleteObject(key);
+    }
+
+    public void deleteActorImage(String key) {
         deleteObject(key);
     }
 

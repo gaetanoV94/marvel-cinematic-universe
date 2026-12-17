@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.List;
 
 import com.gaetano.marvel.cinematic.universe.entity.Actor;
+import com.gaetano.marvel.cinematic.universe.record.response.ActorImageUploadGrantResponse;
+import com.gaetano.marvel.cinematic.universe.service.ActorImageUploadGrantService;
 import com.gaetano.marvel.cinematic.universe.service.ActorService;
 
 import org.springframework.http.HttpHeaders;
@@ -20,9 +22,11 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 public class ActorController {
 
     private final ActorService actorService;
+    private final ActorImageUploadGrantService actorImageUploadGrantService;
 
-    public ActorController(ActorService actorService) {
+    public ActorController(ActorService actorService, ActorImageUploadGrantService actorImageUploadGrantService) {
         this.actorService = actorService;
+        this.actorImageUploadGrantService = actorImageUploadGrantService;
     }
 
     @GetMapping("/filter")
@@ -39,14 +43,34 @@ public class ActorController {
             value = "/{actorId}/image",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<String> uploadActorImage(
+    public ResponseEntity<Void> uploadActorImage(
             @PathVariable Long actorId,
+            @RequestHeader("X-Actor-Image-Token") String token,
             @RequestParam("file") MultipartFile file
     ) throws IOException {
+        actorImageUploadGrantService.uploadActorImage(actorId, token, file);
+        return ResponseEntity.noContent().build();
+    }
 
-        String imageKey = actorService.uploadActorImage(actorId, file);
+    @PostMapping("/{actorId}/image/grant")
+    public ResponseEntity<ActorImageUploadGrantResponse> createActorImageGrant(
+            @PathVariable Long actorId
+    ) {
+        Actor actor = actorService.getActorById(actorId);
 
-        return ResponseEntity.ok(imageKey);
+        return ResponseEntity.ok(
+                actorImageUploadGrantService.createGrant(actor)
+        );
+    }
+
+    @PostMapping("/{actorId}/image/renew")
+    public ResponseEntity<ActorImageUploadGrantResponse> renewActorImageGrant(
+            @PathVariable Long actorId,
+            @RequestHeader("X-Actor-Image-Token") String token
+    ) {
+        return ResponseEntity.ok(
+                actorImageUploadGrantService.renewGrant(actorId, token)
+        );
     }
 
     @GetMapping("/{actorId}/image")

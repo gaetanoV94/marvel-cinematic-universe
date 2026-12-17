@@ -63,4 +63,20 @@ public class GlobalExceptionHandler {
                 new ErrorResponse(413, "File too large", ex.getMessage(), LocalDateTime.now())
         );
     }
+
+    @ExceptionHandler(ActorImageUploadGrantException.class)
+    public ResponseEntity<ErrorResponse> handleActorImageUploadGrant(
+            ActorImageUploadGrantException ex
+    ) {
+        HttpStatus status = ex.getStatus();
+
+        return ResponseEntity.status(status).body(
+                new ErrorResponse(
+                        status.value(),
+                        status.getReasonPhrase(),
+                        ex.getMessage(),
+                        LocalDateTime.now()
+                )
+        );
+    }
 }

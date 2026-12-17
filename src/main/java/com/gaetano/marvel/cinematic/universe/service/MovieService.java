@@ -6,11 +6,11 @@ import com.gaetano.marvel.cinematic.universe.entity.Cast;
 import com.gaetano.marvel.cinematic.universe.entity.MCUPhase;
 import com.gaetano.marvel.cinematic.universe.entity.Movie;
 import com.gaetano.marvel.cinematic.universe.exception.PhaseNotFoundException;
+import com.gaetano.marvel.cinematic.universe.record.CastRecord;
 import com.gaetano.marvel.cinematic.universe.record.MovieRecord;
-import com.gaetano.marvel.cinematic.universe.record.response.ActorResponseRecord;
-import com.gaetano.marvel.cinematic.universe.record.response.CastResponseRecord;
-import com.gaetano.marvel.cinematic.universe.record.response.MovieDetailResponseRecord;
-import com.gaetano.marvel.cinematic.universe.record.response.MovieSummaryResponseRecord;
+import com.gaetano.marvel.cinematic.universe.record.creation.ActorCreationResult;
+import com.gaetano.marvel.cinematic.universe.record.creation.MovieCreationResult;
+import com.gaetano.marvel.cinematic.universe.record.response.*;
 import com.gaetano.marvel.cinematic.universe.repository.MCUPhaseRepository;
 import com.gaetano.marvel.cinematic.universe.repository.MovieRepository;
 
@@ -25,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.ArrayList;
 import java.util.function.Consumer;
 
 import software.amazon.awssdk.core.ResponseBytes;
@@ -46,17 +47,19 @@ public class MovieService {
     private final MCUPhaseRepository phaseRepository;
     private final ActorService actorService;
     private final MediaService mediaService;
+    private final ActorImageUploadGrantService actorImageUploadGrantService;
 
     public MovieService(
             MovieRepository movieRepository,
             MCUPhaseRepository phaseRepository,
             ActorService actorService,
-            MediaService mediaService
+            MediaService mediaService, ActorImageUploadGrantService actorImageUploadGrantService
     ) {
         this.movieRepository = movieRepository;
         this.phaseRepository = phaseRepository;
         this.actorService = actorService;
         this.mediaService = mediaService;
+        this.actorImageUploadGrantService = actorImageUploadGrantService;
     }
 
     // =========================
@@ -64,14 +67,13 @@ public class MovieService {
     // =========================
 
     @Transactional
-    public Movie saveMovie(MovieRecord movieRecord) {
+    public MovieCreationResult saveMovie(MovieRecord movieRecord) {
 
         MCUPhase phase = phaseRepository.findByName(movieRecord.phaseName())
                 .orElseThrow(() -> new PhaseNotFoundException(
                         "MCU Phase not found: " + movieRecord.phaseName()
                 ));
 
-        // 1. Salva il Movie senza cast prima, per avere l'ID generato
         Movie movie = new Movie();
         movie.setTitle(movieRecord.title());
         movie.setDirector(movieRecord.director());
@@ -85,27 +87,38 @@ public class MovieService {
 
         Movie savedMovie = movieRepository.save(movie);
 
-        // 2. Costruisce i Cast con il Movie già persistito
-        List<Cast> castList = movieRecord.cast().stream()
-                .map(castRecord -> {
+        List<ActorImageUploadGrantResponse> actorImageGrants = new ArrayList<>();
+        List<Cast> castList = new ArrayList<>();
 
-                    Actor actor = actorService.findOrCreate(
-                            castRecord.actor().name(),
-                            castRecord.actor().surname()
-                    );
+        for (CastRecord castRecord : movieRecord.cast()) {
 
-                    Cast cast = new Cast();
-                    cast.setActor(actor);
-                    cast.setProduct(savedMovie);
-                    cast.setCharacter(castRecord.character());
+            ActorCreationResult result = actorService.findOrCreateWithStatus(
+                    castRecord.actor().name(),
+                    castRecord.actor().surname()
+            );
 
-                    return cast;
-                })
-                .toList();
+            Actor actor = result.actor();
+
+            if (result.created()) {
+                ActorImageUploadGrantResponse grant =
+                        actorImageUploadGrantService.createGrant(actor);
+
+                actorImageGrants.add(grant);
+            }
+
+            Cast cast = new Cast();
+            cast.setActor(actor);
+            cast.setProduct(savedMovie);
+            cast.setCharacter(castRecord.character());
+
+            castList.add(cast);
+        }
 
         savedMovie.getCast().addAll(castList);
 
-        return movieRepository.save(savedMovie);
+        Movie saved = movieRepository.save(savedMovie);
+
+        return new MovieCreationResult(saved, actorImageGrants);
     }
 
     @Transactional(readOnly = true)

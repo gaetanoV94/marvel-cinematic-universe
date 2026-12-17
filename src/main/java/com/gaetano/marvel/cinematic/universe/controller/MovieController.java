@@ -3,6 +3,7 @@ package com.gaetano.marvel.cinematic.universe.controller;
 
 import com.gaetano.marvel.cinematic.universe.entity.Movie;
 import com.gaetano.marvel.cinematic.universe.record.MovieRecord;
+import com.gaetano.marvel.cinematic.universe.record.creation.MovieCreationResult;
 import com.gaetano.marvel.cinematic.universe.record.response.MovieDetailResponseRecord;
 import com.gaetano.marvel.cinematic.universe.record.response.MovieSummaryResponseRecord;
 import com.gaetano.marvel.cinematic.universe.service.MovieService;
@@ -48,11 +49,13 @@ public class MovieController {
     // =========================
 
     @PostMapping
-    public ResponseEntity<Movie> createMovie(@RequestBody MovieRecord movieRecord) {
+    public ResponseEntity<MovieCreationResult> createMovie(
+            @RequestBody MovieRecord movieRecord
+    ) {
 
-        Movie saved = movieService.saveMovie(movieRecord);
+        MovieCreationResult result = movieService.saveMovie(movieRecord);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @GetMapping("/filter")

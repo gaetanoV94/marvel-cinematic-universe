@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import com.gaetano.marvel.cinematic.universe.entity.Actor;
+import com.gaetano.marvel.cinematic.universe.record.creation.ActorCreationResult;
 import com.gaetano.marvel.cinematic.universe.repository.ActorRepository;
 import com.gaetano.marvel.cinematic.universe.specification.ActorSpecifications;
 
@@ -41,14 +42,26 @@ public class ActorService {
 
     @Transactional
     public Actor findOrCreate(String name, String surname) {
+        return findOrCreateWithStatus(name, surname).actor();
+    }
+
+    @Transactional
+    public ActorCreationResult findOrCreateWithStatus(
+            String name,
+            String surname
+    ) {
         return actorRepository.findOne(
-                ActorSpecifications.hasExactFullName(name, surname)
-        ).orElseGet(() -> {
-            Actor actor = new Actor();
-            actor.setName(name);
-            actor.setSurname(surname);
-            return actorRepository.save(actor);
-        });
+                        ActorSpecifications.hasExactFullName(name, surname)
+                ).map(actor -> new ActorCreationResult(actor, false))
+                .orElseGet(() -> {
+                    Actor actor = new Actor();
+                    actor.setName(name);
+                    actor.setSurname(surname);
+
+                    Actor savedActor = actorRepository.save(actor);
+
+                    return new ActorCreationResult(savedActor, true);
+                });
     }
 
     public List<Actor> filterActors(String name, String surname) {
@@ -95,7 +108,7 @@ public class ActorService {
         return mediaService.downloadActorImage(imageKey);
     }
 
-    private Actor getActorById(Long actorId) {
+    public Actor getActorById(Long actorId) {
         return actorRepository.findById(actorId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Attore non trovato: " + actorId
